@@ -1,0 +1,13 @@
+server:
+  port: ${PORT:8081}
+spring:
+  application:
+    name: fetcher-service
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+radr:
+  service-key: ${SERVICE_API_KEY:}
+

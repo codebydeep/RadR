@@ -1,0 +1,95 @@
+name: radr
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - api-gateway
+  api-gateway:
+    build: ./backend/api-gateway
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - job-service
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: radr
+      MYSQL_USER: radr
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "127.0.0.1:8025:8025"
+  job-service:
+    build:
+      context: .
+      dockerfile: backend/job-service/Dockerfile
+    environment:
+      SPRING_APPLICATION_NAME: core-api
+      DB_URL: jdbc:mysql://mysql:3306/radr
+      DB_USERNAME: radr
+      DB_PASSWORD: ${DB_PASSWORD}
+      SMTP_HOST: mailpit
+      REMINDERS_ENABLED: "true"
+      CAREERS_SERVICE_URL: http://fetcher-service:8080
+      NOTIFICATION_MODE: remote
+      NOTIFICATION_SERVICE_URL: http://notification-service:8080
+      SERVICE_API_KEY: ${SERVICE_API_KEY:?Set SERVICE_API_KEY in .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      fetcher-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+  fetcher-service:
+    build:
+      context: .
+      dockerfile: backend/fetcher-service/Dockerfile
+
+    environment:
+      PORT: 8080
+      SERVICE_API_KEY: ${SERVICE_API_KEY}
+  notification-db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: notifications
+      MYSQL_USER: notifier
+      MYSQL_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Set NOTIFICATION_DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - notification-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  notification-service:
+    build:
+      context: .
+      dockerfile: backend/notification-service/Dockerfile
+    environment:
+      PORT: 8080
+      SERVICE_API_KEY: ${SERVICE_API_KEY}
+      NOTIFICATION_DB_URL: jdbc:mysql://notification-db:3306/notifications
+      NOTIFICATION_DB_USERNAME: notifier
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+      SMTP_HOST: mailpit
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+volumes:
+  mysql-data:
+  notification-data:

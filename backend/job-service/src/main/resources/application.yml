@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: radr
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/radr;MODE=MySQL}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_TLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+server:
+  error:
+    include-message: never
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+management:
+  health:
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+radr:
+  careers-url: ${CAREERS_SERVICE_URL:http://localhost:8081}
+  notification-mode: ${NOTIFICATION_MODE:smtp}
+  notification-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8082}
+  service-key: ${SERVICE_API_KEY:}
+  reminders-enabled: ${REMINDERS_ENABLED:false}
+  mail-from: ${MAIL_FROM:noreply@radr.local}

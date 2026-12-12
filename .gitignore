@@ -1,0 +1,10 @@
+target/
+.env
+data/
+*.log
+.idea/
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+/docs/
+/scripts/
