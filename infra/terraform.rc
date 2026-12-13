@@ -1,0 +1,2 @@
+# Optional project-local Terraform CLI config. Contains no credentials.
+disable_checkpoint = true

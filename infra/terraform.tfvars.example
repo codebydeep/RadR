@@ -1,0 +1,16 @@
+# Copy this file to terraform.tfvars, then replace the administrator ARN below before planning.
+# Terraform does not automatically load files ending in .example.
+aws_region = "ap-south-1"
+name = "radr"
+owner = "codebydeep"
+tags = {}
+vpc_cidr = "10.0.0.0/16"
+# Choose a Kubernetes version currently in EKS standard support in your region.
+cluster_version = "1.35"
+# Use an existing IAM role you can assume or an IAM user; STS session ARNs are invalid here.
+cluster_admin_role_arn = "arn:aws:iam::757527538596:role/REPLACE_WITH_EXISTING_ADMIN_ROLE"
+cluster_public_access_cidrs = ["152.56.178.67/32"]
+node_instance_types = ["t3.medium"]
+node_desired_size = 2
+node_min_size = 1
+node_max_size = 3
