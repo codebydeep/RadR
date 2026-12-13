@@ -8,3 +8,10 @@ frontend/dist/
 *.tsbuildinfo
 /docs/
 /scripts/
+!/scripts/
+/scripts/*
+!/scripts/deploy.sh
+!/scripts/ci/
+!/scripts/ci/aws-auth.sh
+!/scripts/ci/build-image.sh
+!/scripts/ci/publish-images.sh

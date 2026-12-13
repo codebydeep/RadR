@@ -145,3 +145,7 @@ The local deployment runs three independent backend services (Core API, Careers 
 Before public deployment: add rate limits and account recovery, use HTTPS with COOKIE_SECURE=true, use managed secrets, replace Hibernate `ddl-auto: update` with versioned schema migrations, and implement durable shared sessions and coordinated reminder processing before scaling replicas. The default development configuration is intended for local use. Docker Compose has not been used to validate MySQL in the automated test suite; tests use H2.
 
 Suggested next backend increments: provider-backed AI extraction with structured validation, durable outbox/Kafka worker with idempotent reminders, Firebase Web Push, then production deployment automation.
+## GitLab CI/CD
+
+See [deployment setup](deploy/README.md) for the GitLab security gates, ECR
+publishing, and automatic EKS deployment with Helm and Bash.
