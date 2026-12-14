@@ -1,5 +1,8 @@
 FROM nginx:stable-alpine
 
+# Install security updates from this image's Alpine repositories.
+RUN apk upgrade --no-cache
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Give the unprivileged worker writable cache paths and a PID under /tmp.

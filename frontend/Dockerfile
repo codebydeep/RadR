@@ -14,6 +14,9 @@ RUN npm run build
 # stage 2
 FROM nginx:1.28-alpine
 
+# Install security updates from this image's Alpine repositories.
+RUN apk upgrade --no-cache
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
