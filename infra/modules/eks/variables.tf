@@ -31,6 +31,10 @@ variable "admin_role_arn" {
 variable "public_access_cidrs" {
   description = "Trusted IPv4 CIDRs allowed to access the public Kubernetes API"
   type        = list(string)
+  validation {
+    condition     = length(var.public_access_cidrs) > 0 && alltrue([for c in var.public_access_cidrs : can(cidrnetmask(c)) && try(tonumber(split("/", c)[1]) > 0, false)])
+    error_message = "Supply trusted IPv4 CIDRs with a prefix greater than zero; unrestricted access is not allowed."
+  }
 }
 
 variable "node_instance_types" {

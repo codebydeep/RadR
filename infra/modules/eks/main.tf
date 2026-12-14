@@ -4,11 +4,30 @@ resource "aws_cloudwatch_log_group" "cluster" {
   retention_in_days = 30
 }
 
+resource "aws_kms_key" "cluster" {
+  description             = "Envelope encryption for ${var.name} Kubernetes data"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# Learning setup: administrators and CI runners outside the VPC need API access.
+# Public access is restricted to validated trusted CIDRs; private access stays enabled.
+# Remove this exception when VPN or a VPC runner provides private API connectivity.
+# trivy:ignore:AVD-AWS-0040
 resource "aws_eks_cluster" "eks_cluster" {
   name                      = var.name
   role_arn                  = var.cluster_role_arn
   version                   = var.cluster_version
   enabled_cluster_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+  encryption_config {
+    resources = ["secrets"]
+    provider {
+      key_arn = aws_kms_key.cluster.arn
+    }
+  }
   access_config {
     authentication_mode                         = "API"
     bootstrap_cluster_creator_admin_permissions = false

@@ -1,3 +1,12 @@
+resource "aws_kms_key" "state" {
+  description             = "Encryption for Terraform state bucket ${var.bucket_name}"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 resource "aws_s3_bucket" "my-bucket" {
   bucket        = var.bucket_name
   force_destroy = false
@@ -21,8 +30,10 @@ resource "aws_s3_bucket_versioning" "state" {
 resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.my-bucket.id
   rule {
+    bucket_key_enabled = true
     apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.state.arn
     }
   }
 }
