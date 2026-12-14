@@ -1,0 +1,22 @@
+image:
+  registry: ""
+  prefix: radr
+  tag: ""
+runtimeSecret: radr-runtime
+frontendServiceType: ClusterIP
+services:
+  frontend:
+    port: 80
+    runtime: false
+  api-gateway:
+    port: 8080
+    runtime: false
+  job-service:
+    port: 8080
+    runtime: true
+  fetcher-service:
+    port: 8080
+    runtime: true
+  notification-service:
+    port: 8080
+    runtime: true

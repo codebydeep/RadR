@@ -1,0 +1,76 @@
+{{- $registry := required "image.registry is required" .Values.image.registry -}}
+{{- $tag := required "image.tag is required" .Values.image.tag -}}
+{{- range $name, $service := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $name }}
+      app.kubernetes.io/instance: {{ $.Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+        app.kubernetes.io/instance: {{ $.Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: {{ $name }}
+          image: {{ printf "%s/%s/%s:%s" $registry $.Values.image.prefix $name $tag | quote }}
+          ports:
+            - name: http
+              containerPort: {{ $service.port }}
+          {{- if $service.runtime }}
+          envFrom:
+            - secretRef:
+                name: {{ $.Values.runtimeSecret }}
+          env:
+            - name: PORT
+              value: "8080"
+            {{- if eq $name "job-service" }}
+            - name: CAREERS_SERVICE_URL
+              value: http://fetcher-service:8080
+            - name: NOTIFICATION_MODE
+              value: remote
+            - name: NOTIFICATION_SERVICE_URL
+              value: http://notification-service:8080
+            - name: REMINDERS_ENABLED
+              value: "true"
+            {{- end }}
+          {{- end }}
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: {{ if $service.runtime }}256Mi{{ else }}32Mi{{ end }}
+            limits:
+              cpu: "1"
+              memory: {{ if $service.runtime }}768Mi{{ else }}128Mi{{ end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  type: {{ if eq $name "frontend" }}{{ $.Values.frontendServiceType }}{{ else }}ClusterIP{{ end }}
+  selector:
+    app: {{ $name }}
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+  ports:
+    - name: http
+      port: {{ $service.port }}
+      targetPort: http
+{{- end }}

@@ -4,11 +4,13 @@ workflow:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
 stages:
-  - sonar_qube scan
-  - snyk scan
-  - owasp scan
-  - build and push
-  - trivy scan
+  - test_and_validate
+  - dependency_scan
+  - security_scan
+  - infrastructure
+  - build
+  - publish
+  - image_scan
   - deploy
 
 variables:
@@ -19,9 +21,11 @@ variables:
   HELM_RELEASE: radr
   MAVEN_OPTS: '-Dmaven.repo.local=.m2/repository'
   TRIVY_VERSION: '0.69.3'
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
 
 backend_test:
-  stage: sonar_qube scan
+  stage: test_and_validate
   image: maven:3.9-eclipse-temurin-21
   script:
     - mvn -B -f backend/pom.xml verify dependency:copy-dependencies -DincludeScope=test
@@ -35,7 +39,7 @@ backend_test:
       junit: backend/**/target/surefire-reports/TEST-*.xml
 
 frontend_test:
-  stage: sonar_qube scan
+  stage: test_and_validate
   image: node:24-bookworm-slim
   script:
     - cd frontend
@@ -44,7 +48,7 @@ frontend_test:
     - npm run build
 
 helm_validate:
-  stage: sonar_qube scan
+  stage: test_and_validate
   image: alpine:3.23
   before_script:
     - apk add --no-cache helm bash
@@ -53,8 +57,8 @@ helm_validate:
     - helm template radr deploy/helm/radr --set image.registry=example.invalid --set-string image.tag=validation > /tmp/radr.yaml
     - for file in scripts/deploy.sh scripts/ci/*.sh; do bash -n "$file"; done
 
-SonarQube Scanning:
-  stage: sonar_qube scan
+sonarqube_scan:
+  stage: test_and_validate
   image:
     name: sonarsource/sonar-scanner-cli:latest
     entrypoint: ['']
@@ -69,8 +73,8 @@ SonarQube Scanning:
     - sonar-scanner -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.qualitygate.wait=true
   allow_failure: false
 
-Snyk Frontend Scan:
-  stage: snyk scan
+snyk_frontend_scan:
+  stage: dependency_scan
   image: node:24-bookworm-slim
   script:
     - test -n "$SNYK_TOKEN"
@@ -81,8 +85,8 @@ Snyk Frontend Scan:
     when: always
     paths: [snyk-frontend.json]
 
-Snyk Backend Scan:
-  stage: snyk scan
+snyk_backend_scan:
+  stage: dependency_scan
   image: maven:3.9-eclipse-temurin-21
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends nodejs npm
@@ -97,7 +101,7 @@ Snyk Backend Scan:
     paths: [snyk-backend.json]
 
 owasp_dependency_check:
-  stage: owasp scan
+  stage: security_scan
   image: maven:3.9-eclipse-temurin-21
   script:
     - test -n "$NVD_API_KEY"
@@ -116,7 +120,7 @@ owasp_dependency_check:
     paths: [backend/target/dependency-check-report.*]
 
 trivy_source:
-  stage: trivy scan
+  stage: security_scan
   dependencies: []
   image:
     name: aquasec/trivy:${TRIVY_VERSION}
@@ -127,14 +131,8 @@ trivy_source:
     when: always
     paths: [trivy-source.json]
 
-.images:
-  parallel:
-    matrix:
-      - SERVICE: [frontend, api-gateway, job-service, fetcher-service, notification-service]
-
 build_images:
-  extends: .images
-  stage: build and push
+  stage: build
   image: docker:28-cli
   services:
     - name: docker:28-dind
@@ -145,26 +143,34 @@ build_images:
     DOCKER_TLS_VERIFY: '1'
     DOCKER_CERT_PATH: /certs/client
   script:
-    - sh scripts/ci/build-image.sh
+    # Build each service and save the image for the next jobs.
+    - |
+      for SERVICE in frontend api-gateway job-service fetcher-service notification-service; do
+        export SERVICE
+        sh scripts/ci/build-image.sh || exit 1
+      done
   artifacts:
     expire_in: 1 day
     paths: [images/]
 
 # Merge requests scan their own build without receiving AWS write credentials.
-Trivy Merge Request Images:
-  extends: .images
-  stage: trivy scan
+trivy_merge_request_images:
+  stage: image_scan
   image:
     name: aquasec/trivy:${TRIVY_VERSION}
     entrypoint: ['']
   script:
-    - trivy image --input "images/${SERVICE}.tar" --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output "trivy-${SERVICE}.json"
+    - |
+      for SERVICE in frontend api-gateway job-service fetcher-service notification-service; do
+        trivy image --input "images/${SERVICE}.tar" --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output "trivy-${SERVICE}.json" || exit 1
+      done
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   artifacts:
     when: always
     paths: [trivy-*.json]
 
+# Shared AWS login for jobs running on the protected default branch.
 .aws:
   image: alpine:3.23
   id_tokens:
@@ -178,10 +184,8 @@ Trivy Merge Request Images:
 
 publish_images:
   extends: .aws
-  stage: build and push
-  needs:
-    - job: build_images
-      artifacts: true
+  stage: publish
+  dependencies: [build_images, terraform_apply]
   services:
     - name: docker:28-dind
       alias: docker
@@ -194,19 +198,23 @@ publish_images:
     - bash scripts/ci/publish-images.sh
 
 # Scan the exact SHA-tagged images stored in ECR, with no Docker daemon required.
-Trivy ECR Image Scan:
-  extends: [.aws, .images]
-  stage: trivy scan
+trivy_ecr_images:
+  extends: .aws
+  stage: image_scan
   image:
     name: aquasec/trivy:${TRIVY_VERSION}
     entrypoint: ['']
   before_script:
     - apk add --no-cache aws-cli
     - source scripts/ci/aws-auth.sh
-  dependencies: []
+  dependencies: [terraform_apply]
   script:
+    - source infra.env
     - test -n "$ECR_REGISTRY"
-    - trivy image --image-src remote --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output "trivy-ecr-${SERVICE}.json" "$ECR_REGISTRY/$ECR_REPOSITORY_PREFIX/$SERVICE:$CI_COMMIT_SHA"
+    - |
+      for SERVICE in frontend api-gateway job-service fetcher-service notification-service; do
+        trivy image --image-src remote --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output "trivy-ecr-${SERVICE}.json" "$ECR_REGISTRY/$ECR_REPOSITORY_PREFIX/$SERVICE:$CI_COMMIT_SHA" || exit 1
+      done
   allow_failure: false
   artifacts:
     when: always
@@ -217,7 +225,37 @@ deploy_production:
   stage: deploy
   resource_group: production
   interruptible: false
+  dependencies: [terraform_apply]
   environment:
     name: production
   script:
+    - source infra.env
     - bash scripts/deploy.sh
+
+terraform_apply:
+  extends: .aws
+  stage: infrastructure
+  image:
+    name: hashicorp/terraform:1.10.5
+    entrypoint: ['']
+  resource_group: production
+  interruptible: false
+  dependencies: []
+  before_script:
+    - apk add --no-cache bash aws-cli
+    - source scripts/ci/aws-auth.sh
+  script:
+    - bash scripts/ci/terraform.sh
+  artifacts:
+    expire_in: 1 day
+    paths: [infra.env]
+
+terraform_validate:
+  stage: test_and_validate
+  image:
+    name: hashicorp/terraform:1.10.5
+    entrypoint: ['']
+  script:
+    - terraform -chdir=infra fmt -check -recursive
+    - terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
+    - terraform -chdir=infra validate

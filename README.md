@@ -139,7 +139,7 @@ The local deployment runs three independent backend services (Core API, Careers 
 - AI-based extraction from arbitrary messages or career pages. `/extract` is explicitly a deterministic labeled-line parser; all output needs user review. No external URLs are fetched.
 - Browser push/Firebase subscriptions and delivery. Email is the implemented notification channel.
 - Kafka event publishing/consumers, Redis sessions/caching, separate identity/tracking services and distributed deadline coordination. Current service calls use HTTP and notification intent/queue records provide durable retry.
-- EKS, Terraform, Jenkins, ArgoCD, automated security scans and Prometheus/Grafana provisioning.
+- Jenkins, ArgoCD and Prometheus/Grafana provisioning.
 - Email verification, password reset, login throttling and account deletion.
 
 Before public deployment: add rate limits and account recovery, use HTTPS with COOKIE_SECURE=true, use managed secrets, replace Hibernate `ddl-auto: update` with versioned schema migrations, and implement durable shared sessions and coordinated reminder processing before scaling replicas. The default development configuration is intended for local use. Docker Compose has not been used to validate MySQL in the automated test suite; tests use H2.

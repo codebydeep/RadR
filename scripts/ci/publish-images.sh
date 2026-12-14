@@ -1,9 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "${ECR_REGISTRY:?Set account-id.dkr.ecr.region.amazonaws.com}"
-: "${ECR_REPOSITORY_PREFIX:?}"
-: "${CI_COMMIT_SHA:?}"
-: "${AWS_DEFAULT_REGION:?}"
+source "$(dirname "${BASH_SOURCE[0]}")/../../infra.env"
+if [ -z "${ECR_REGISTRY:-}" ]; then
+  echo "Set account-id.dkr.ecr.region.amazonaws.com" >&2
+  exit 1
+fi
+
+if [ -z "${ECR_REPOSITORY_PREFIX:-}" ]; then
+  echo "ECR_REPOSITORY_PREFIX is required" >&2
+  exit 1
+fi
+
+if [ -z "${CI_COMMIT_SHA:-}" ]; then
+  echo "CI_COMMIT_SHA is required" >&2
+  exit 1
+fi
+
+if [ -z "${AWS_DEFAULT_REGION:-}" ]; then
+  echo "AWS_DEFAULT_REGION is required" >&2
+  exit 1
+fi
+
 aws ecr get-login-password --region "$AWS_DEFAULT_REGION" |
   docker login --username AWS --password-stdin "$ECR_REGISTRY"
 trap 'docker logout "$ECR_REGISTRY" >/dev/null' EXIT

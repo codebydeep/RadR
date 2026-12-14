@@ -80,7 +80,7 @@ terraform output -raw configure_kubectl
 kubectl get nodes
 ```
 
-This provisions infrastructure only. Kubernetes Deployments, Services, ingress, application secrets, databases and persistent storage are separate work. EKS nodes have pull access; workloads do not automatically receive AWS API credentials. The basic cluster uses EKS bootstrap networking components; managed add-on lifecycle and workload IAM can be added when needed.
+Terraform provisions infrastructure only. The [GitLab deployment pipeline](../deploy/README.md) deploys application workloads using the Helm chart and Bash scripts. Application secrets, databases, TLS ingress and persistent storage require separate setup. EKS nodes have pull access; workloads do not automatically receive AWS API credentials. The basic cluster uses EKS bootstrap networking components; managed add-on lifecycle and workload IAM can be added when needed.
 
 ## Costs and teardown
 

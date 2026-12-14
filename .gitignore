@@ -15,3 +15,5 @@ frontend/dist/
 !/scripts/ci/aws-auth.sh
 !/scripts/ci/build-image.sh
 !/scripts/ci/publish-images.sh
+!/scripts/ci/terraform.sh
+infra.env

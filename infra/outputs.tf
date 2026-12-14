@@ -32,3 +32,13 @@ output "configure_kubectl" {
   description = "AWS CLI command to configure kubectl"
   value       = "aws eks update-kubeconfig --region ${var.aws_region} --name ${module.eks.cluster_name}"
 }
+output "ci_environment" {
+  description = "Non-secret Bash exports consumed by the deployment pipeline"
+  value = join("\n", [
+    "export AWS_DEFAULT_REGION='${var.aws_region}'",
+    "export EKS_CLUSTER_NAME='${module.eks.cluster_name}'",
+    "export ECR_REGISTRY='${split("/", values(module.ecr.repository_urls)[0])[0]}'",
+    "export ECR_REPOSITORY_PREFIX='${var.name}'",
+    "",
+  ])
+}
