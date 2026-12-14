@@ -52,6 +52,60 @@ vulnerabilities are checked by the separate Snyk, OWASP and Trivy image jobs.
 6. Use a Docker executor runner with privileged Docker-in-Docker and the shared
    `/certs/client` volume for TLS. Keep production credentials on trusted runners.
 
+## Troubleshooting AWS OIDC authentication
+
+If `source scripts/ci/aws-auth.sh` fails with `InvalidIdentityToken`, Terraform
+has not started. The AWS CLI is trying to exchange the GitLab job ID token for
+temporary role credentials. Changing EKS permissions will not fix this exchange.
+
+For GitLab.com, check these settings in the AWS account containing `AWS_ROLE_ARN`:
+
+1. In **IAM > Identity providers**, the OpenID Connect provider URL must be
+   `https://gitlab.com`, and its audience list must include `sts.amazonaws.com`,
+   matching `.aws.id_tokens.GITLAB_OIDC_TOKEN.aud` in `.gitlab-ci.yml`.
+2. In **IAM > Roles > your CI role > Trust relationships**, use the provider from
+   that account and restrict the audience and branch subject as below. Replace
+   `ACCOUNT_ID`, `GROUP/PROJECT` (including any subgroups, with exact case), and
+   `DEFAULT_BRANCH` with your actual values:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Effect": "Allow",
+       "Principal": {
+         "Federated": "arn:aws:iam::ACCOUNT_ID:oidc-provider/gitlab.com"
+       },
+       "Action": "sts:AssumeRoleWithWebIdentity",
+       "Condition": {
+         "StringEquals": {
+           "gitlab.com:aud": "sts.amazonaws.com",
+           "gitlab.com:sub": "project_path:GROUP/PROJECT:ref_type:branch:DEFAULT_BRANCH"
+         }
+       }
+     }]
+   }
+   ```
+
+   This subject assumes GitLab's default ID-token subject format; if the project
+   customizes it, the trust condition must match the configured subject instead.
+3. In **GitLab > Settings > CI/CD > Variables**, confirm `AWS_ROLE_ARN` points to
+   this role. Remove any manually defined `GITLAB_OIDC_TOKEN` variable at project,
+   group or pipeline scope; GitLab must generate a fresh ID token for each job.
+   Keep the default branch protected so the AWS jobs and protected role variable
+   are available together.
+4. Retry the failed job to obtain a fresh token. If the error persists with the
+   correct issuer/audience, check the issuer's discovery document and signing-key
+   endpoint availability, token expiry, and AWS STS diagnostics. The generic
+   error alone does not establish which validation check failed. Never paste the
+   raw token into logs, tickets, or a public JWT decoder.
+
+For self-managed GitLab, use its actual issuer URL and corresponding IAM provider
+and condition-key prefix instead of `gitlab.com`.
+
+References: [GitLab AWS OIDC setup](https://docs.gitlab.com/ci/cloud_services/aws/)
+and [AWS InvalidIdentityToken troubleshooting](https://repost.aws/knowledge-center/iam-sts-invalididentitytoken).
+
 ## First deployment prerequisites
 
 After the infrastructure job creates the cluster, an administrator must create
