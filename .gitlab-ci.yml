@@ -86,12 +86,17 @@ sonarqube_scan:
 snyk_frontend_scan:
   stage: snyk
   image: node:24-bookworm-slim
+  before_script:
+    # Snyk's native client needs the system CA trust store in this slim image.
+    - apt-get update && apt-get install -y --no-install-recommends ca-certificates
+    - update-ca-certificates
+    - test -s /etc/ssl/certs/ca-certificates.crt
   script:
     - test -n "$SNYK_TOKEN"
     - npm install --global --allow-scripts=snyk snyk@1.1309.1
     - cd frontend && npm ci --ignore-scripts
     - snyk --version
-    - snyk test --debug --prune-repeated-subdependencies --file=package.json --package-manager=npm --severity-threshold=high --json-file-output=../snyk-frontend.json
+    - snyk test --file=package.json --package-manager=npm --severity-threshold=high --json-file-output=../snyk-frontend.json
   artifacts:
     when: always
     paths: [snyk-frontend.json]
