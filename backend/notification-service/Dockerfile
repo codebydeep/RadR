@@ -18,4 +18,6 @@ COPY --from=builder --chown=65532:65532 /app/data ./data
 
 EXPOSE 8080
 
+USER 65532:65532
+
 CMD ["app.jar"]

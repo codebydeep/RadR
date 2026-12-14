@@ -26,9 +26,16 @@ spec:
       containers:
         - name: {{ $name }}
           image: {{ printf "%s/%s/%s:%s" $registry $.Values.image.prefix $name $tag | quote }}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - name: http
-              containerPort: {{ $service.port }}
+              containerPort: {{ $service.containerPort | default $service.port }}
           {{- if $service.runtime }}
           envFrom:
             - secretRef:

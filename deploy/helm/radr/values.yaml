@@ -7,6 +7,7 @@ frontendServiceType: ClusterIP
 services:
   frontend:
     port: 80
+    containerPort: 8080
     runtime: false
   api-gateway:
     port: 8080
