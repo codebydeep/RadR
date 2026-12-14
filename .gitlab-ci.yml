@@ -13,7 +13,6 @@ stages:
   - trivy_source
   - terraform_apply
   - docker_build
-  - trivy_built_images
   - ecr_image_push
   - trivy_image
   - helm_deploy
@@ -170,32 +169,6 @@ build_images:
   artifacts:
     expire_in: 1 day
     paths: [images/]
-
-# Scan the saved images before any ECR push, without AWS credentials.
-trivy_built_images:
-  stage: trivy_built_images
-  dependencies: [build_images]
-  image:
-    name: aquasec/trivy:${TRIVY_VERSION}
-    entrypoint: ['']
-  script:
-    - |
-      for SERVICE in frontend api-gateway job-service fetcher-service notification-service; do
-        echo "Scanning ${SERVICE}"
-        if trivy image --input "images/${SERVICE}.tar" --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output "trivy-${SERVICE}.json"; then
-          :
-        else
-          scan_status=$?
-          if [ -s "trivy-${SERVICE}.json" ]; then
-            trivy convert --format table "trivy-${SERVICE}.json" || true
-          fi
-          exit "$scan_status"
-        fi
-      done
-  allow_failure: false
-  artifacts:
-    when: always
-    paths: [trivy-*.json]
 
 # Shared AWS login for jobs running on the protected default branch.
 .aws:
