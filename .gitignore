@@ -17,3 +17,4 @@ frontend/dist/
 !/scripts/ci/publish-images.sh
 !/scripts/ci/terraform.sh
 infra.env
+.m2/

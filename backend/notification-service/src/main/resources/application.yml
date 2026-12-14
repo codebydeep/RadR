@@ -1,6 +1,9 @@
 server:
   port: ${PORT:8082}
 spring:
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   application:
     name: notification-service
   datasource:

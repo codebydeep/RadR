@@ -3,9 +3,14 @@
   <parent><groupId>com.radr</groupId><artifactId>radr-platform</artifactId><version>0.1.0</version><relativePath>../pom.xml</relativePath></parent>
   <artifactId>service-common</artifactId>
   <dependencies>
+    <!-- Preserve the existing Jackson 2 API while using Boot-managed patched versions. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-web</artifactId>
+      <artifactId>spring-boot-jackson2</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

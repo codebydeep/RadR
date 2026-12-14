@@ -88,9 +88,10 @@ snyk_frontend_scan:
   image: node:24-bookworm-slim
   script:
     - test -n "$SNYK_TOKEN"
-    - npm install --global snyk
+    - npm install --global --allow-scripts=snyk snyk@1.1309.1
     - cd frontend && npm ci
-    - snyk test --severity-threshold=high --json-file-output=../snyk-frontend.json
+    - snyk --version
+    - snyk test --file=package-lock.json --package-manager=npm --severity-threshold=high --json-file-output=../snyk-frontend.json
   artifacts:
     when: always
     paths: [snyk-frontend.json]
@@ -100,7 +101,7 @@ snyk_backend_scan:
   image: maven:3.9-eclipse-temurin-21
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends nodejs npm
-    - npm install --global snyk
+    - npm install --global --allow-scripts=snyk snyk@1.1309.1
   script:
     - test -n "$SNYK_TOKEN"
     - mvn -B -f backend/pom.xml install -DskipTests
