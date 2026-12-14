@@ -2,7 +2,11 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>4.0.10</version><relativePath/></parent>
   <groupId>com.radr</groupId><artifactId>radr-platform</artifactId><version>0.1.0</version><packaging>pom</packaging>
-  <properties><java.version>21</java.version></properties>
+  <properties>
+    <java.version>21</java.version>
+    <!-- Override Boot's JAXB 4.0.9 BOM to fix SNYK-JAVA-ORGGLASSFISHJAXB-20883142. -->
+    <glassfish-jaxb.version>4.0.10</glassfish-jaxb.version>
+  </properties>
   <modules>
     <module>service-common</module>
     <module>job-service</module>

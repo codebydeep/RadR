@@ -89,9 +89,9 @@ snyk_frontend_scan:
   script:
     - test -n "$SNYK_TOKEN"
     - npm install --global --allow-scripts=snyk snyk@1.1309.1
-    - cd frontend && npm ci
+    - cd frontend && npm ci --ignore-scripts
     - snyk --version
-    - snyk test --file=package-lock.json --package-manager=npm --severity-threshold=high --json-file-output=../snyk-frontend.json
+    - snyk test --debug --prune-repeated-subdependencies --file=package.json --package-manager=npm --severity-threshold=high --json-file-output=../snyk-frontend.json
   artifacts:
     when: always
     paths: [snyk-frontend.json]
