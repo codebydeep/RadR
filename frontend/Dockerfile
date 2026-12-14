@@ -12,14 +12,10 @@ COPY . .
 RUN npm run build
 
 # stage 2
-FROM nginx:1.28-alpine
+FROM nginx:1.30.9-alpine
 
 # Install security updates from this image's Alpine repositories.
 RUN apk upgrade --no-cache
-
-# Require the patched revision identified by the frontend Trivy report.
-# Fail the build if the configured repositories cannot supply it.
-RUN apk add --no-cache --upgrade 'nginx>=1.28.3-r8'
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
