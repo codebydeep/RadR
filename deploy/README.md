@@ -25,8 +25,10 @@ Only a protected default branch provisions infrastructure or deploys.
    a separate EKS access entry for it). Include the runner's fixed outbound CIDR
    in `cluster_public_access_cidrs`, or run the runner within the VPC. This role
    must have Kubernetes authorization as well as AWS IAM permissions.
-5. Configure `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, masked `SONAR_TOKEN`,
-   masked `SNYK_TOKEN`, and masked `NVD_API_KEY`. MR scans require their own
+5. Configure SonarQube Cloud variables `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION`, masked `SONAR_TOKEN`,
+   masked `SNYK_TOKEN`, and masked `NVD_API_KEY`. Leave `SONAR_HOST_URL` unset
+   for the current Cloud scanner. For US-hosted Cloud projects, also set
+   `SONAR_REGION=us`; EU projects use the default region. MR scans require their own
    appropriately scoped tokens; protected variables are unavailable to ordinary
    MR pipelines. Do not expose tokens to untrusted fork pipelines.
 6. Use a Docker executor runner with privileged Docker-in-Docker and the shared

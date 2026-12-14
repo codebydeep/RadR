@@ -69,8 +69,14 @@ sonarqube_scan:
     - job: backend_test
       artifacts: true
   script:
-    - test -n "$SONAR_TOKEN" && test -n "$SONAR_HOST_URL" && test -n "$SONAR_PROJECT_KEY"
-    - sonar-scanner -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.qualitygate.wait=true
+    - test -n "$SONAR_TOKEN"
+    - test -n "$SONAR_PROJECT_KEY"
+    - test -n "$SONAR_ORGANIZATION"
+    - >-
+      sonar-scanner
+      -Dsonar.projectKey="$SONAR_PROJECT_KEY"
+      -Dsonar.organization="$SONAR_ORGANIZATION"
+      -Dsonar.qualitygate.wait=true
   allow_failure: false
 
 snyk_frontend_scan:
