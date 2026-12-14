@@ -23,11 +23,19 @@ spec:
         app.kubernetes.io/instance: {{ $.Release.Name }}
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ if $service.runtime }}65532{{ else }}101{{ end }}
+        runAsGroup: {{ if $service.runtime }}65532{{ else }}101{{ end }}
+        fsGroup: {{ if $service.runtime }}65532{{ else }}101{{ end }}
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: {{ $name }}
           image: {{ printf "%s/%s/%s:%s" $registry $.Values.image.prefix $name $tag | quote }}
           securityContext:
             runAsNonRoot: true
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
@@ -36,6 +44,13 @@ spec:
           ports:
             - name: http
               containerPort: {{ $service.containerPort | default $service.port }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if not $service.runtime }}
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
+            {{- end }}
           {{- if $service.runtime }}
           envFrom:
             - secretRef:
@@ -66,6 +81,15 @@ spec:
             limits:
               cpu: "1"
               memory: {{ if $service.runtime }}768Mi{{ else }}128Mi{{ end }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+        {{- if not $service.runtime }}
+        - name: nginx-cache
+          emptyDir:
+            sizeLimit: 128Mi
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

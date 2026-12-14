@@ -71,7 +71,14 @@ the EKS private subnets; this stack does not create application databases or SMT
 Never commit the env file. Retry the deploy job after completing this setup.
 
 The chart runs one replica per service with Recreate updates because Core uses
-in-memory sessions and a single reminder scheduler. Updates can interrupt service.
+in-memory sessions and a single reminder scheduler. Containers run with a
+read-only root filesystem and explicit non-root pod identities (101 for Nginx,
+65532 for Java). Temporary files and Nginx cache use bounded, writable `emptyDir`
+volumes; their contents are discarded when the pod is removed. Runtime services
+must use the external JDBC databases configured in the runtime secret; the local
+file-based H2 defaults cannot write to the read-only application directory.
+
+Updates can interrupt service.
 Helm waits for readiness and rolls back failed releases. The frontend is private
 by default; verify it with `kubectl -n radr port-forward svc/frontend 3000:80`.
 Configure a TLS ingress and secure cookies before public exposure. The chart is
