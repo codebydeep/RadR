@@ -10,7 +10,7 @@ stages:
   - sonarqube
   - snyk
   - owasp
-  # - trivy_source
+  - trivy_source
   - terraform_apply
   - docker_build
   - trivy_built_images
