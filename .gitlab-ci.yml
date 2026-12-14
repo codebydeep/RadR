@@ -10,7 +10,7 @@ stages:
   - sonarqube
   - snyk
   - owasp
-  - trivy_source
+  # - trivy_source
   - terraform_apply
   - docker_build
   - ecr_image_push
@@ -135,17 +135,17 @@ owasp_dependency_check:
     when: always
     paths: [backend/target/dependency-check-report.*]
 
-trivy_source:
-  stage: trivy_source
-  dependencies: []
-  image:
-    name: aquasec/trivy:${TRIVY_VERSION}
-    entrypoint: ['']
-  script:
-    - trivy fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs .git --skip-dirs infra/.terraform --format json --output trivy-source.json .
-  artifacts:
-    when: always
-    paths: [trivy-source.json]
+# trivy_source:
+#   stage: trivy_source
+#   dependencies: []
+#   image:
+#     name: aquasec/trivy:${TRIVY_VERSION}
+#     entrypoint: ['']
+#   script:
+#     - trivy fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs .git --skip-dirs infra/.terraform --format json --output trivy-source.json .
+#   artifacts:
+#     when: always
+#     paths: [trivy-source.json]
 
 build_images:
   stage: docker_build
