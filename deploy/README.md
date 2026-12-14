@@ -2,10 +2,28 @@
 
 The pipeline tests the app and validates Terraform/Helm, runs SonarQube,
 Snyk and OWASP gates, applies Terraform using Bash, builds five images,
-pushes SHA tags to ECR, scans those exact images with Trivy, then runs
+scans the saved images with Trivy, pushes SHA tags to ECR using GitLab OIDC,
+verifies those registry images with Trivy, then runs
 `scripts/deploy.sh` to deploy with Helm. HIGH/CRITICAL Trivy findings block
 deployment. Merge requests build and scan image archives without AWS credentials.
 Only a protected default branch provisions infrastructure or deploys.
+
+`trivy_built_images` runs on merge requests and default-branch pipelines with
+`--exit-code 1 --severity HIGH,CRITICAL`. A failed scan blocks the ECR push stage.
+The push job loads the scanned archives without rebuilding and publishes all five
+images to the repositories created by Terraform, tagged with `CI_COMMIT_SHA`.
+
+The EKS resource has a documented, resource-scoped Trivy exception for
+`AVD-AWS-0040`: this learning setup keeps the public API available to trusted
+administrator and runner CIDRs, with private API access also enabled. Use fixed
+runner egress CIDRs; an administrator's `/32` alone does not allow a separate CI
+runner. Remove the exception when VPN or a runner in the VPC can use a private
+endpoint. EKS secrets and the Terraform state bucket use customer-managed KMS
+keys; no S3 encryption exception is needed. Identities reading or writing state
+also need `kms:Decrypt` and `kms:GenerateDataKey` permissions on the state key.
+
+The source scan checks misconfigurations and secrets only. Dependency
+vulnerabilities are checked by the separate Snyk, OWASP and Trivy image jobs.
 
 ## One-time setup
 
