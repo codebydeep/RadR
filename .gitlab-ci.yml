@@ -181,7 +181,16 @@ trivy_built_images:
   script:
     - |
       for SERVICE in frontend api-gateway job-service fetcher-service notification-service; do
-        trivy image --input "images/${SERVICE}.tar" --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output "trivy-${SERVICE}.json" || exit 1
+        echo "Scanning ${SERVICE}"
+        if trivy image --input "images/${SERVICE}.tar" --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output "trivy-${SERVICE}.json"; then
+          :
+        else
+          scan_status=$?
+          if [ -s "trivy-${SERVICE}.json" ]; then
+            trivy convert --format table "trivy-${SERVICE}.json" || true
+          fi
+          exit "$scan_status"
+        fi
       done
   allow_failure: false
   artifacts:
