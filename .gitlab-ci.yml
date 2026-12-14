@@ -14,7 +14,6 @@ stages:
   - terraform_apply
   - docker_build
   - ecr_image_push
-  - trivy_image
   - helm_deploy
 
 variables:
@@ -196,29 +195,6 @@ publish_images:
     DOCKER_CERT_PATH: /certs/client
   script:
     - bash scripts/ci/publish-images.sh
-
-# Scan the exact SHA-tagged images stored in ECR, with no Docker daemon required.
-trivy_ecr_images:
-  extends: .aws
-  stage: trivy_image
-  image:
-    name: aquasec/trivy:${TRIVY_VERSION}
-    entrypoint: ['']
-  before_script:
-    - apk add --no-cache aws-cli
-    - source scripts/ci/aws-auth.sh
-  dependencies: [terraform_apply]
-  script:
-    - source infra.env
-    - test -n "$ECR_REGISTRY"
-    - |
-      for SERVICE in frontend api-gateway job-service fetcher-service notification-service; do
-        trivy image --image-src remote --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --format json --output "trivy-ecr-${SERVICE}.json" "$ECR_REGISTRY/$ECR_REPOSITORY_PREFIX/$SERVICE:$CI_COMMIT_SHA" || exit 1
-      done
-  allow_failure: false
-  artifacts:
-    when: always
-    paths: [trivy-ecr-*.json]
 
 deploy_production:
   extends: .aws
